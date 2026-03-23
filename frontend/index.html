@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance Dashboard</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Recharts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/recharts/2.10.3/recharts.min.js"></script>
+
+    <!-- React and React DOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+    <!-- Babel Standalone for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+                sans-serif;
+        }
+
+        .sidebar {
+            background: #1f2937;
+            color: white;
+            width: 280px;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            left: 0;
+            top: 0;
+        }
+
+        .sidebar-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+
+        .sidebar-item:hover {
+            background: #374151;
+        }
+
+        .sidebar-item.active {
+            background: #1e40af;
+            border-left-color: #3b82f6;
+        }
+
+        .main-content {
+            margin-left: 280px;
+            padding: 24px;
+            background: #f9fafb;
+            min-height: 100vh;
+        }
+
+        .summary-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .summary-card h3 {
+            color: #6b7280;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .summary-card .value {
+            color: #111827;
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .summary-card .subvalue {
+            color: #9ca3af;
+            font-size: 13px;
+        }
+
+        .deviation-positive {
+            color: #059669;
+        }
+
+        .deviation-negative {
+            color: #e11d48;
+        }
+
+        .table-container {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            margin-bottom: 24px;
+        }
+
+        .table-container table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .table-container th {
+            background: #f3f4f6;
+            color: #374151;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 13px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .table-container td {
+            padding: 12px;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 13px;
+        }
+
+        .table-container tr:last-child td {
+            border-bottom: none;
+        }
+
+        .table-container tr:hover {
+            background: #f9fafb;
+        }
+
+        .key-row {
+            background: #f3f4f6;
+            font-weight: 600;
+        }
+
+        .section-title {
+            color: #111827;
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            margin-top: 32px;
+        }
+
+        .priority-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .priority-high {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .priority-medium {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .priority-low {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            margin-bottom: 24px;
+        }
+
+        .recommendation-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            margin-bottom: 16px;
+            border-left: 4px solid #1e40af;
+        }
+
+        .recommendation-card h4 {
+            color: #111827;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .recommendation-card p {
+            color: #6b7280;
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+
+        .actions-list {
+            background: #f9fafb;
+            border-radius: 4px;
+            padding: 12px;
+            margin-bottom: 12px;
+            list-style: none;
+        }
+
+        .actions-list li {
+            color: #374151;
+            font-size: 13px;
+            padding: 4px 0;
+        }
+
+        .actions-list li:before {
+            content: "• ";
+            color: #1e40af;
+            font-weight: bold;
+            margin-right: 6px;
+        }
+
+        .loading-skeleton {
+            background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+
+        @keyframes loading {
+            0% {
+                background-position: 200% 0;
+            }
+            100% {
+                background-position: -200% 0;
+            }
+        }
+
+        .error-container {
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            padding: 16px;
+            color: #991b1b;
+            margin-bottom: 20px;
+        }
+
+        .error-container button {
+            background: #991b1b;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 12px;
+            font-size: 13px;
+        }
+
+        .error-container button:hover {
+            background: #7f1d1d;
+        }
+
+        .kpi-indicator {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #e11d48;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 8px;
+        }
+
+        .kpi-indicator.met {
+            background: #059669;
+        }
+
+        .add-school-btn {
+            background: #1e40af;
+            color: white;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            margin: 20px;
+            width: calc(100% - 40px);
+            transition: background 0.3s ease;
+        }
+
+        .add-school-btn:hover {
+            background: #1e3a8a;
+        }
+
+        .overview-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        @media (max-width: 1400px) {
+            .overview-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useCallback } = React;
+        const { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine } = Recharts;
+
+        // Mock data for fallback
+        const MOCK_SCHOOLS = [
+            { id: 'auezov', name: 'Ауезов' },
+            { id: 'zhiguli', name: 'Жигули' },
+            { id: 'atyrau', name: 'Атырау' }
+        ];
+
+        const MOCK_REPORT = {
+            school_id: 'auezov',
+            school_name: 'Ауезов',
+            period: '2025-08 — 2026-02',
+            months: ['Авг 25', 'Сен 25', 'Окт 25', 'Ноя 25', 'Дек 25', 'Янв 26', 'Фев 26'],
+            pnl_summary: {
+                revenue: {
+                    label: 'ВЫРУЧКА',
+                    plan: [58900000, 85599541, 92000000, 88500000, 95000000, 98000000, 97443679],
+                    fact: [56200000, 82100000, 89000000, 84500000, 90000000, 93000000, 92442221],
+                    deviation: [-2700000, -3499541, -3000000, -4000000, -5000000, -5000000, -5001458],
+                    deviation_pct: [-4.6, -4.1, -3.3, -4.5, -5.3, -5.1, -5.1]
+                },
+                tuition: {
+                    label: 'Обучение',
+                    plan: [45000000, 65000000, 70000000, 67000000, 72000000, 75000000, 74000000],
+                    fact: [42000000, 61000000, 66000000, 63000000, 68000000, 70000000, 69000000],
+                    deviation: [-3000000, -4000000, -4000000, -4000000, -4000000, -5000000, -5000000],
+                    deviation_pct: [-6.7, -6.2, -5.7, -6.0, -5.6, -6.7, -6.8]
+                },
+                government_funding: {
+                    label: 'Гос. финанс.',
+                    plan: [13900000, 20599541, 22000000, 21500000, 23000000, 23000000, 23443679],
+                    fact: [14200000, 21100000, 23000000, 21500000, 22000000, 23000000, 23442221],
+                    deviation: [300000, 500459, 1000000, 0, -1000000, 0, -1458],
+                    deviation_pct: [2.2, 2.4, 4.5, 0.0, -4.3, 0.0, -0.0]
+                },
+                gross_profit: {
+                    label: 'ВП',
+                    plan: [35000000, 51000000, 55000000, 52000000, 57000000, 59000000, 58000000],
+                    fact: [32500000, 48000000, 52000000, 49000000, 53000000, 55000000, 54000000],
+                    deviation: [-2500000, -3000000, -3000000, -3000000, -4000000, -4000000, -4000000],
+                    deviation_pct: [-7.1, -5.9, -5.5, -5.8, -7.0, -6.8, -6.9]
+                },
+                ebitda: {
+                    label: 'EBITDA',
+                    plan: [19000000, 29000000, 31000000, 29000000, 32000000, 33000000, 32500000],
+                    fact: [17500000, 26500000, 28500000, 26500000, 29000000, 30000000, 29500000],
+                    deviation: [-1500000, -2500000, -2500000, -2500000, -3000000, -3000000, -3000000],
+                    deviation_pct: [-7.9, -8.6, -8.1, -8.6, -9.4, -9.1, -9.2]
+                },
+                net_profit: {
+                    label: 'ЧП',
+                    plan: [8000000, 12000000, 13000000, 12000000, 14000000, 15000000, 14500000],
+                    fact: [6500000, 10000000, 11000000, 10000000, 11500000, 12000000, 11500000],
+                    deviation: [-1500000, -2000000, -2000000, -2000000, -2500000, -3000000, -3000000],
+                    deviation_pct: [-18.8, -16.7, -15.4, -16.7, -17.9, -20.0, -20.7]
+                },
+                total_expenses: {
+                    label: 'Итого расходы',
+                    plan: [50000000, 73000000, 79000000, 76000000, 82000000, 85000000, 83500000],
+                    fact: [48500000, 70000000, 76000000, 73500000, 78000000, 81000000, 80000000],
+                    deviation: [-1500000, -3000000, -3000000, -2500000, -4000000, -4000000, -3500000],
+                    deviation_pct: [-3.0, -4.1, -3.8, -3.3, -4.9, -4.7, -4.2]
+                },
+                variable_costs: {
+                    label: 'Переменные',
+                    plan: [23000000, 34000000, 37000000, 35500000, 38000000, 39500000, 38500000],
+                    fact: [23500000, 34000000, 37000000, 35500000, 37000000, 38000000, 38000000],
+                    deviation: [500000, 0, 0, 0, -1000000, -1500000, -500000],
+                    deviation_pct: [2.2, 0.0, 0.0, 0.0, -2.6, -3.8, -1.3]
+                },
+                fixed_costs: {
+                    label: 'Фиксированные',
+                    plan: [27000000, 39000000, 42000000, 40500000, 44000000, 45500000, 45000000],
+                    fact: [25000000, 36000000, 39000000, 38000000, 41000000, 43000000, 42000000],
+                    deviation: [-2000000, -3000000, -3000000, -2500000, -3000000, -2500000, -3000000],
+                    deviation_pct: [-7.4, -7.7, -7.1, -6.2, -6.8, -5.5, -6.7]
+                },
+                fot_pps: {
+                    label: 'ФОТ ППС',
+                    plan: [15000000, 22000000, 24000000, 23000000, 25000000, 26000000, 25500000],
+                    fact: [14000000, 20500000, 22500000, 21500000, 23500000, 24500000, 24000000],
+                    deviation: [-1000000, -1500000, -1500000, -1500000, -1500000, -1500000, -1500000],
+                    deviation_pct: [-6.7, -6.8, -6.3, -6.5, -6.0, -5.8, -5.9]
+                },
+                fot_aup: {
+                    label: 'ФОТ АУП',
+                    plan: [8000000, 12000000, 13000000, 12500000, 13500000, 14000000, 13750000],
+                    fact: [7500000, 11500000, 12500000, 12000000, 13000000, 13500000, 13250000],
+                    deviation: [-500000, -500000, -500000, -500000, -500000, -500000, -500000],
+                    deviation_pct: [-6.3, -4.2, -3.8, -4.0, -3.7, -3.6, -3.6]
+                },
+                rent: {
+                    label: 'Аренда',
+                    plan: [7000000, 7000000, 7000000, 7000000, 7000000, 7000000, 7000000],
+                    fact: [7000000, 7000000, 7000000, 7000000, 7000000, 7000000, 7000000],
+                    deviation: [0, 0, 0, 0, 0, 0, 0],
+                    deviation_pct: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+                }
+            },
+            students: {
+                plan: [600, 620, 640, 660, 680, 700, 720],
+                fact: [580, 598, 615, 625, 640, 655, 670],
+                attrition: [20, 22, 25, 35, 40, 45, 50]
+            },
+            kpi_monthly: [
+                { month: 'Авг 25', revenue: 56200000, ebitda: 17500000, ebitda_no_rent: 24500000, ebitda_no_rent_pct: 43.6, kpi_met: true },
+                { month: 'Сен 25', revenue: 82100000, ebitda: 26500000, ebitda_no_rent: 33500000, ebitda_no_rent_pct: 40.8, kpi_met: true },
+                { month: 'Окт 25', revenue: 89000000, ebitda: 28500000, ebitda_no_rent: 35500000, ebitda_no_rent_pct: 39.9, kpi_met: true },
+                { month: 'Ноя 25', revenue: 84500000, ebitda: 26500000, ebitda_no_rent: 33500000, ebitda_no_rent_pct: 39.6, kpi_met: true },
+                { month: 'Дек 25', revenue: 90000000, ebitda: 29000000, ebitda_no_rent: 36000000, ebitda_no_rent_pct: 40.0, kpi_met: true },
+                { month: 'Янв 26', revenue: 93000000, ebitda: 30000000, ebitda_no_rent: 37000000, ebitda_no_rent_pct: 39.8, kpi_met: true },
+                { month: 'Фев 26', revenue: 92442221, ebitda: 29500000, ebitda_no_rent: 36500000, ebitda_no_rent_pct: 39.5, kpi_met: true }
+            ],
+            summary: {
+                total_revenue_plan: 615899541,
+                total_revenue_fact: 587742221,
+                total_ebitda_plan: 206000000,
+                total_ebitda_fact: 189500000,
+                current_students: 670,
+                student_attrition: 50,
+                pending_government_funding: 24886000,
+                avg_kpi_pct: 40.4
+            },
+            recommendations: [
+                {
+                    priority: 1,
+                    title: 'Остановить отток учеников',
+                    problem: 'Ежемесячно теряем 20-50 учеников, что ведет к снижению выручки и EBITDA на 5-9%',
+                    actions: [
+                        'Улучшить качество преподавания и материально-техническую базу',
+                        'Запустить программу лояльности для текущих родителей',
+                        'Усилить маркетинговую активность и PR'
+                    ],
+                    target: 'Снизить отток до 10 учеников в месяц',
+                    impact: 'Увеличить выручку на 18 млн (3%), EBITDA на 8 млн (4%)'
+                },
+                {
+                    priority: 2,
+                    title: 'Оптимизация переменных расходов',
+                    problem: 'Переменные расходы растут без пропорционального роста выручки',
+                    actions: [
+                        'Пересмотреть контракты с поставщиками',
+                        'Внедрить систему экономии ресурсов',
+                        'Оптимизировать меню столовой'
+                    ],
+                    target: 'Снизить переменные расходы на 3%',
+                    impact: 'Увеличить EBITDA на 7.5 млн (4%)'
+                },
+                {
+                    priority: 3,
+                    title: 'Получение отложенного гос. финансирования',
+                    problem: 'Есть задолженность от государства в размере 24.9 млн тенге',
+                    actions: [
+                        'Подать заявку в соответствующие органы',
+                        'Подготовить необходимую документацию',
+                        'Следить за статусом платежа'
+                    ],
+                    target: 'Получить 24.9 млн в течение 3 месяцев',
+                    impact: 'Улучшить кассовый поток на 24.9 млн'
+                }
+            ],
+            action_plan: [
+                {
+                    priority: 'high',
+                    action: 'Провести анализ причин оттока учеников и запустить программу удержания',
+                    deadline: '2026-04-30',
+                    responsible: 'Директор',
+                    kpi_impact: '+3% выручка, +4% EBITDA'
+                },
+                {
+                    priority: 'high',
+                    action: 'Переговоры с поставщиками об условиях и объемах закупок',
+                    deadline: '2026-05-15',
+                    responsible: 'Зам. директора',
+                    kpi_impact: '-2% переменные расходы'
+                },
+                {
+                    priority: 'high',
+                    action: 'Подать заявку на получение гос. финансирования',
+                    deadline: '2026-04-10',
+                    responsible: 'Главный бухгалтер',
+                    kpi_impact: '+24.9 млн кассовый поток'
+                },
+                {
+                    priority: 'medium',
+                    action: 'Разработать новую маркетинговую стратегию и KPI для привлечения',
+                    deadline: '2026-05-30',
+                    responsible: 'Маркетолог',
+                    kpi_impact: '+2% новые ученики'
+                },
+                {
+                    priority: 'medium',
+                    action: 'Внедрить систему мониторинга расходов и отклонений от бюджета',
+                    deadline: '2026-06-30',
+                    responsible: 'Финансовый менеджер',
+                    kpi_impact: 'Контроль бюджета'
+                }
+            ]
+        };
+
+        // Format number with space as thousands separator
+        function formatNumber(num) {
+            if (num === null || num === undefined) return '—';
+            return Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+        }
+
+        // Format percentage
+        function formatPercent(num) {
+            if (num === null || num === undefined) return '—';
+            return num.toFixed(1) + '%';
+        }
+
+        // Loading skeleton
+        function SkeletonCard() {
+            return (
+                <div className="summary-card">
+                    <div className="loading-skeleton" style={{ height: '20px', marginBottom: '12px', borderRadius: '4px' }} />
+                    <div className="loading-skeleton" style={{ height: '32px', marginBottom: '8px', borderRadius: '4px' }} />
+                    <div className="loading-skeleton" style={{ height: '16px', borderRadius: '4px', width: '80%' }} />
+                </div>
+            );
+        }
+
+        // Summary Card Component
+        function SummaryCard({ title, value, subtitle, deviation, positive }) {
+            return (
+                <div className="summary-card">
+                    <h3>{title}</h3>
+                    <div className="value">{value}</div>
+                    {subtitle && <div className="subvalue">{subtitle}</div>}
+                    {deviation !== undefined && (
+                        <div className={`subvalue ${positive ? 'deviation-positive' : 'deviation-negative'}`}>
+                            {positive ? '↑' : '↓'} {formatPercent(Math.abs(deviation))}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // PnL Table Component
+        function PnLTable({ report }) {
+            const { pnl_summary, months } = report;
+            const rows = [
+                pnl_summary.revenue,
+                pnl_summary.tuition,
+                pnl_summary.government_funding,
+                { label: 'separator', plan: [], fact: [] },
+                pnl_summary.gross_profit,
+                pnl_summary.total_expenses,
+                pnl_summary.variable_costs,
+                pnl_summary.fixed_costs,
+                pnl_summary.fot_pps,
+                pnl_summary.fot_aup,
+                pnl_summary.rent,
+                { label: 'separator', plan: [], fact: [] },
+                pnl_summary.ebitda,
+                pnl_summary.net_profit
+            ];
+
+            return (
+                <div className="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Показатель</th>
+                                <th>План/Факт</th>
+                                {months.map((month, idx) => (
+                                    <th key={idx} style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{month}</th>
+                                ))}
+                                <th style={{ textAlign: 'right' }}>Итого</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {rows.map((row, rowIdx) => {
+                                if (row.label === 'separator') {
+                                    return <tr key={rowIdx} style={{ height: '8px' }}><td colSpan="100"></td></tr>;
+                                }
+
+                                const isKeyRow = ['ВЫРУЧКА', 'ВП', 'EBITDA', 'ЧП'].includes(row.label);
+                                const totalPlan = row.plan.reduce((a, b) => a + b, 0);
+                                const totalFact = row.fact.reduce((a, b) => a + b, 0);
+
+                                return (
+                                    <React.Fragment key={rowIdx}>
+                                        <tr className={isKeyRow ? 'key-row' : ''}>
+                                            <td>{row.label}</td>
+                                            <td>План</td>
+                                            {row.plan.map((val, idx) => (
+                                                <td key={idx} style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                                                    {formatNumber(val)}
+                                                </td>
+                                            ))}
+                                            <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: '600' }}>
+                                                {formatNumber(totalPlan)}
+                                            </td>
+                                        </tr>
+                                        <tr className={isKeyRow ? 'key-row' : ''}>
+                                            <td></td>
+                                            <td>Факт</td>
+                                            {row.fact.map((val, idx) => (
+                                                <td key={idx} style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                                                    {formatNumber(val)}
+                                                </td>
+                                            ))}
+                                            <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: '600' }}>
+                                                {formatNumber(totalFact)}
+                                            </td>
+                                        </tr>
+                                        <tr className={isKeyRow ? 'key-row' : ''}>
+                                            <td></td>
+                                            <td>Отклон.</td>
+                                            {row.deviation && row.deviation.map((val, idx) => {
+                                                const isPositive = val >= 0;
+                                                return (
+                                                    <td key={idx} style={{
+                                                        textAlign: 'right',
+                                                        fontVariantNumeric: 'tabular-nums',
+                                                        color: isPositive ? '#059669' : '#e11d48'
+                                                    }}>
+                                                        {isPositive ? '+' : ''}{formatNumber(val)}
+                                                    </td>
+                                                );
+                                            })}
+                                            <td style={{
+                                                textAlign: 'right',
+                                                fontVariantNumeric: 'tabular-nums',
+                                                fontWeight: '600',
+                                                color: (totalFact - totalPlan) >= 0 ? '#059669' : '#e11d48'
+                                            }}>
+                                                {(totalFact - totalPlan) >= 0 ? '+' : ''}{formatNumber(totalFact - totalPlan)}
+                                            </td>
+                                        </tr>
+                                    </React.Fragment>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+            );
+        }
+
+        // KPI Chart Component
+        function KPIChart({ kpiMonthly }) {
+            return (
+                <div className="chart-container">
+                    <h3 className="section-title">KPI: EBITDA без аренды</h3>
+                    <ResponsiveContainer width="100%" height={300}>
+                        <BarChart data={kpiMonthly}>
+                            <CartesianGrid strokeDasharray="3 3" />
+                            <XAxis dataKey="month" />
+                            <YAxis />
+                            <Tooltip
+                                formatter={(value) => formatPercent(value)}
+                                labelFormatter={(label) => label}
+                            />
+                            <ReferenceLine
+                                y={30}
+                                stroke="#e11d48"
+                                strokeDasharray="5 5"
+                                label={{ value: 'Целевой уровень 30%', position: 'right', fill: '#e11d48' }}
+                            />
+                            <Bar
+                                dataKey="ebitda_no_rent_pct"
+                                fill="#1e40af"
+                                isAnimationActive={true}
+                                shape={<CustomBar />}
+                            />
+                        </BarChart>
+                    </ResponsiveContainer>
+                </div>
+            );
+        }
+
+        function CustomBar(props) {
+            const { fill, x, y, width, height, payload } = props;
+            const isMetKpi = payload.ebitda_no_rent_pct >= 30;
+
+            return (
+                <rect
+                    x={x}
+                    y={y}
+                    width={width}
+                    height={height}
+                    fill={isMetKpi ? '#059669' : '#e11d48'}
+                />
+            );
+        }
+
+        // Students Chart Component
+        function StudentsChart({ students, months }) {
+            const data = months.map((month, idx) => ({
+                month,
+                plan: students.plan[idx],
+                fact: students.fact[idx],
+                attrition: students.attrition[idx]
+            }));
+
+            return (
+                <div className="chart-container">
+                    <h3 className="section-title">Численность студентов</h3>
+                    <ResponsiveContainer width="100%" height={300}>
+                        <LineChart data={data}>
+                            <CartesianGrid strokeDasharray="3 3" />
+                            <XAxis dataKey="month" />
+                            <YAxis />
+                            <Tooltip />
+                            <Legend />
+                            <Line type="monotone" dataKey="plan" stroke="#3b82f6" name="План" strokeWidth={2} />
+                            <Line type="monotone" dataKey="fact" stroke="#1e40af" name="Факт" strokeWidth={2} />
+                        </LineChart>
+                    </ResponsiveContainer>
+                </div>
+            );
+        }
+
+        // Recommendations Section
+        function RecommendationsSection({ recommendations }) {
+            return (
+                <>
+                    <h3 className="section-title">Рекомендации</h3>
+                    {recommendations.map((rec, idx) => (
+                        <div key={idx} className="recommendation-card">
+                            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '8px' }}>
+                                <h4 style={{ flex: 1 }}>{rec.title}</h4>
+                                <span className={`priority-badge priority-${rec.priority === 1 ? 'high' : rec.priority === 2 ? 'medium' : 'low'}`}>
+                                    Приоритет {rec.priority}
+                                </span>
+                            </div>
+                            <p><strong>Проблема:</strong> {rec.problem}</p>
+                            <p><strong>Действия:</strong></p>
+                            <ul className="actions-list">
+                                {rec.actions.map((action, idx) => (
+                                    <li key={idx}>{action}</li>
+                                ))}
+                            </ul>
+                            <p><strong>Цель:</strong> {rec.target}</p>
+                            <p style={{ color: '#059669', fontWeight: '600' }}>Влияние: {rec.impact}</p>
+                        </div>
+                    ))}
+                </>
+            );
+        }
+
+        // Action Plan Section
+        function ActionPlanSection({ actionPlan }) {
+            const priorityMap = { high: 'high', medium: 'medium', low': 'low' };
+
+            return (
+                <>
+                    <h3 className="section-title">План действий</h3>
+                    <div className="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style={{ width: '15%' }}>Приоритет</th>
+                                    <th style={{ width: '45%' }}>Действие</th>
+                                    <th style={{ width: '15%' }}>Срок</th>
+                                    <th style={{ width: '15%' }}>Ответственный</th>
+                                    <th style={{ width: '10%' }}>KPI Влияние</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {actionPlan.map((item, idx) => (
+                                    <tr key={idx}>
+                                        <td>
+                                            <span className={`priority-badge priority-${item.priority}`}>
+                                                {item.priority === 'high' ? 'Высокий' : item.priority === 'medium' ? 'Средний' : 'Низкий'}
+                                            </span>
+                                        </td>
+                                        <td>{item.action}</td>
+                                        <td>{item.deadline}</td>
+                                        <td>{item.responsible}</td>
+                                        <td style={{ fontSize: '12px', color: '#059669' }}>{item.kpi_impact}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </>
+            );
+        }
+
+        // School Dashboard Page
+        function SchoolDashboard({ report, loading, error, onRetry }) {
+            if (loading) {
+                return (
+                    <div className="main-content">
+                        <div className="section-title">Загрузка данных...</div>
+                        <div className="overview-grid">
+                            <SkeletonCard />
+                            <SkeletonCard />
+                            <SkeletonCard />
+                            <SkeletonCard />
+                        </div>
+                    </div>
+                );
+            }
+
+            if (error) {
+                return (
+                    <div className="main-content">
+                        <div className="error-container">
+                            <strong>Ошибка загрузки данных:</strong> {error}
+                            <br />
+                            <button onClick={onRetry}>Повторить</button>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (!report) {
+                return <div className="main-content">Нет данных для отображения</div>;
+            }
+
+            const { summary, pnl_summary, students, kpi_monthly, months, recommendations, action_plan } = report;
+
+            return (
+                <div className="main-content">
+                    <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '24px', color: '#111827' }}>
+                        {report.school_name} • {report.period}
+                    </h2>
+
+                    {/* Summary Cards */}
+                    <div className="overview-grid">
+                        <SummaryCard
+                            title="Выручка"
+                            value={formatNumber(summary.total_revenue_fact)}
+                            subtitle={`План: ${formatNumber(summary.total_revenue_plan)}`}
+                            deviation={(summary.total_revenue_fact - summary.total_revenue_plan) / summary.total_revenue_plan * 100}
+                            positive={summary.total_revenue_fact >= summary.total_revenue_plan}
+                        />
+                        <SummaryCard
+                            title="EBITDA"
+                            value={formatNumber(summary.total_ebitda_fact)}
+                            subtitle={`План: ${formatNumber(summary.total_ebitda_plan)}`}
+                            deviation={(summary.total_ebitda_fact - summary.total_ebitda_plan) / summary.total_ebitda_plan * 100}
+                            positive={summary.total_ebitda_fact >= summary.total_ebitda_plan}
+                        />
+                        <SummaryCard
+                            title="Студенты"
+                            value={summary.current_students}
+                            subtitle={`Отток: ${summary.student_attrition}`}
+                        />
+                        <SummaryCard
+                            title="KPI EBITDA без аренды"
+                            value={formatPercent(summary.avg_kpi_pct)}
+                            subtitle="Цель: 30%"
+                            deviation={summary.avg_kpi_pct - 30}
+                            positive={summary.avg_kpi_pct >= 30}
+                        />
+                    </div>
+
+                    {/* Pending Funding */}
+                    <div className="summary-card" style={{ marginBottom: '32px', background: '#fef3c7', borderLeft: '4px solid #f59e0b' }}>
+                        <h3 style={{ color: '#92400e' }}>Отложенное гос. финансирование</h3>
+                        <div className="value" style={{ color: '#b45309' }}>
+                            {formatNumber(summary.pending_government_funding)}
+                        </div>
+                        <div className="subvalue" style={{ color: '#92400e' }}>Ожидается получение в течение 3 месяцев</div>
+                    </div>
+
+                    {/* PnL Table */}
+                    <h3 className="section-title">Бюджет</h3>
+                    <PnLTable report={report} />
+
+                    {/* KPI Chart */}
+                    <KPIChart kpiMonthly={kpi_monthly} />
+
+                    {/* Students Chart */}
+                    <StudentsChart students={students} months={months} />
+
+                    {/* Recommendations */}
+                    <RecommendationsSection recommendations={recommendations} />
+
+                    {/* Action Plan */}
+                    <ActionPlanSection actionPlan={action_plan} />
+                </div>
+            );
+        }
+
+        // Owner Overview Page
+        function OwnerOverview({ schools, loading, error, onRetry }) {
+            const [schoolData, setSchoolData] = useState({});
+
+            useEffect(() => {
+                if (!schools || schools.length === 0) return;
+
+                // Load data for all schools
+                schools.forEach(school => {
+                    if (!schoolData[school.id]) {
+                        // Simulate loading
+                        setSchoolData(prev => ({
+                            ...prev,
+                            [school.id]: MOCK_REPORT
+                        }));
+                    }
+                });
+            }, [schools]);
+
+            if (loading) {
+                return (
+                    <div className="main-content">
+                        <div className="section-title">Загрузка данных обзора...</div>
+                        <div className="overview-grid">
+                            <SkeletonCard />
+                            <SkeletonCard />
+                            <SkeletonCard />
+                            <SkeletonCard />
+                        </div>
+                    </div>
+                );
+            }
+
+            if (error) {
+                return (
+                    <div className="main-content">
+                        <div className="error-container">
+                            <strong>Ошибка загрузки обзора:</strong> {error}
+                            <br />
+                            <button onClick={onRetry}>Повторить</button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="main-content">
+                    <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '24px', color: '#111827' }}>
+                        Обзор сети школ
+                    </h2>
+
+                    {schools && schools.length > 0 && (
+                        <div className="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Школа</th>
+                                        <th style={{ textAlign: 'right' }}>Выручка (факт)</th>
+                                        <th style={{ textAlign: 'right' }}>EBITDA (факт)</th>
+                                        <th style={{ textAlign: 'right' }}>Студенты</th>
+                                        <th style={{ textAlign: 'right' }}>KPI %</th>
+                                        <th style={{ textAlign: 'right' }}>Отток</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {schools.map(school => {
+                                        const data = schoolData[school.id];
+                                        return (
+                                            <tr key={school.id}>
+                                                <td><strong>{school.name}</strong></td>
+                                                <td style={{ textAlign: 'right' }}>
+                                                    {data ? formatNumber(data.summary.total_revenue_fact) : '—'}
+                                                </td>
+                                                <td style={{ textAlign: 'right' }}>
+                                                    {data ? formatNumber(data.summary.total_ebitda_fact) : '—'}
+                                                </td>
+                                                <td style={{ textAlign: 'right' }}>
+                                                    {data ? data.summary.current_students : '—'}
+                                                </td>
+                                                <td style={{ textAlign: 'right' }}>
+                                                    {data ? formatPercent(data.summary.avg_kpi_pct) : '—'}
+                                                    {data && data.summary.avg_kpi_pct >= 30 && <span className="kpi-indicator met">✓</span>}
+                                                    {data && data.summary.avg_kpi_pct < 30 && <span className="kpi-indicator">!</span>}
+                                                </td>
+                                                <td style={{ textAlign: 'right' }}>
+                                                    {data ? data.summary.student_attrition : '—'}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // Sidebar Navigation
+        function Sidebar({ schools, currentPage, onPageChange, loading }) {
+            return (
+                <div className="sidebar">
+                    <div style={{ padding: '20px', borderBottom: '1px solid #374151' }}>
+                        <div style={{ fontSize: '18px', fontWeight: 'bold', color: '#3b82f6' }}>
+                            Finance Dashboard
+                        </div>
+                        <div style={{ fontSize: '12px', color: '#9ca3af', marginTop: '4px' }}>
+                            Школы Казахстана
+                        </div>
+                    </div>
+
+                    <div style={{ padding: '20px' }}>
+                        <div
+                            className={`sidebar-item ${currentPage === 'overview' ? 'active' : ''}`}
+                            onClick={() => onPageChange('overview')}
+                        >
+                            Обзор
+                        </div>
+
+                        <div style={{ marginTop: '20px', fontSize: '12px', color: '#9ca3af', fontWeight: '600', paddingLeft: '20px' }}>
+                            ШКОЛЫ
+                        </div>
+
+                        {loading ? (
+                            <div style={{ padding: '12px 20px', color: '#6b7280', fontSize: '13px' }}>
+                                Загрузка...
+                            </div>
+                        ) : (
+                            schools && schools.map(school => (
+                                <div
+                                    key={school.id}
+                                    className={`sidebar-item ${currentPage === school.id ? 'active' : ''}`}
+                                    onClick={() => onPageChange(school.id)}
+                                >
+                                    {school.name}
+                                </div>
+                            ))
+                        )}
+                    </div>
+
+                    <button className="add-school-btn">
+                        + Добавить школу
+                    </button>
+                </div>
+            );
+        }
+
+        // Main App Component
+        function App() {
+            const [currentPage, setCurrentPage] = useState('overview');
+            const [schools, setSchools] = useState([]);
+            const [report, setReport] = useState(null);
+            const [loading, setLoading] = useState(false);
+            const [error, setError] = useState(null);
+
+            // Load schools on mount
+            useEffect(() => {
+                loadSchools();
+            }, []);
+
+            // Load report when page changes to a school
+            useEffect(() => {
+                if (currentPage !== 'overview') {
+                    loadReport(currentPage);
+                }
+            }, [currentPage]);
+
+            const loadSchools = useCallback(async () => {
+                setLoading(true);
+                setError(null);
+                try {
+                    // Try API first
+                    try {
+                        const response = await fetch('http://localhost:8001/api/schools');
+                        if (!response.ok) throw new Error('API not available');
+                        const data = await response.json();
+                        setSchools(data);
+                    } catch (apiError) {
+                        // Use mock data
+                        console.log('Using mock data for schools');
+                        setSchools(MOCK_SCHOOLS);
+                    }
+                } catch (err) {
+                    setError('Не удалось загрузить школы');
+                    setSchools(MOCK_SCHOOLS);
+                } finally {
+                    setLoading(false);
+                }
+            }, []);
+
+            const loadReport = useCallback(async (schoolId) => {
+                setLoading(true);
+                setError(null);
+                try {
+                    // Try API first
+                    try {
+                        const response = await fetch(`http://localhost:8001/api/schools/${schoolId}/report`);
+                        if (!response.ok) throw new Error('API not available');
+                        const data = await response.json();
+                        setReport(data);
+                    } catch (apiError) {
+                        // Use mock data
+                        console.log('Using mock data for report');
+                        setReport(MOCK_REPORT);
+                    }
+                } catch (err) {
+                    setError('Не удалось загрузить отчет');
+                    setReport(MOCK_REPORT);
+                } finally {
+                    setLoading(false);
+                }
+            }, []);
+
+            return (
+                <div style={{ display: 'flex', height: '100vh' }}>
+                    <Sidebar
+                        schools={schools}
+                        currentPage={currentPage}
+                        onPageChange={setCurrentPage}
+                        loading={loading && currentPage === 'overview'}
+                    />
+
+                    {currentPage === 'overview' ? (
+                        <OwnerOverview
+                            schools={schools}
+                            loading={loading}
+                            error={error}
+                            onRetry={loadSchools}
+                        />
+                    ) : (
+                        <SchoolDashboard
+                            report={report}
+                            loading={loading}
+                            error={error}
+                            onRetry={() => loadReport(currentPage)}
+                        />
+                    )}
+                </div>
+            );
+        }
+
+        // Render the app
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+</body>
+</html>
